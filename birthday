@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Happy Birthday Tanushka 🎉</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg1:#ffdde1; --bg2:#ee9ca7; --accent:#ff0055;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Poppins", system-ui, -apple-system, sans-serif;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      min-height:100vh;
+      color:#222;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+    .card{
+      width:100%;
+      max-width:900px;
+      background:rgba(255,255,255,0.07);
+      border-radius:18px;
+      padding:28px;
+      text-align:center;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+      backdrop-filter: blur(6px);
+    }
+    h1{font-size:2.6rem; margin:12px 0; color:var(--accent)}
+    p{font-size:1.05rem; margin:8px 0 20px}
+    .screen{display:none; padding:20px}
+    .screen.active{display:block}
+    .big-photo{width:260px;height:260px;object-fit:cover;border-radius:16px;border:6px solid rgba(255,255,255,0.14)}
+    .cake-img{width:260px}
+    .controls{margin-top:18px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+    .btn{
+      background:var(--accent); color:white; border:none; padding:10px 16px; border-radius:12px;
+      font-weight:600; cursor:pointer; box-shadow:0 6px 18px rgba(255,0,85,0.12)
+    }
+    .muted-btn{background:transparent; color:white; border:2px solid rgba(255,255,255,0.2)}
+    .small{font-size:.95rem; padding:8px 12px}
+    /* confetti canvas fills container */
+    #confetti-canvas{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none}
+    /* small credit text */
+    .credit{font-size:.8rem; opacity:.85; margin-top:12px}
+    @media (max-width:520px){
+      .big-photo{width:190px;height:190px}
+      .cake-img{width:190px}
+      h1{font-size:1.6rem}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="card" role="main">
+    <!-- audio + play control -->
+    <audio id="bg-audio" loop>
+      <!-- Replace bg-music.mp3 with your file name or a hosted mp3 path -->
+      <source src="bg-music.mp3" type="audio/mpeg">
+      Your browser does not support the audio element.
+    </audio>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn small" id="playBtn">Play Music</button>
+      <button class="muted-btn small" id="muteBtn">Mute</button>
+    </div>
+
+    <!-- Screen 1 -->
+    <section class="screen active" id="screen1">
+      <h1>🎉 Happy Birthday Tanushka! 🎂</h1>
+      <p>Today is all about you — smile, celebrate, enjoy!</p>
+      <div class="controls">
+        <button class="btn" id="startShow">Start Surprise</button>
+      </div>
+    </section>
+
+    <!-- Screen 2 - Message -->
+    <section class="screen" id="screen2">
+      <h1>💌 A Special Message</h1>
+      <p id="specialText">Tanushka — tum mere liye bahut khaas ho. Har pal khush raho, safalta mile aur pyaar har taraf ho. Happy Birthday! ❤️</p>
+    </section>
+
+    <!-- Screen 3 - Cake -->
+    <section class="screen" id="screen3">
+      <h1>🍰 Time to cut the cake!</h1>
+      <!-- Default cake image (public image). Replace with local file if you want -->
+      <img class="cake-img" src="https://images.unsplash.com/photo-1544025162-d76694265947?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=7fb19ad1d8b7f3f1f7d6b0fe4d2f5c3b" alt="cake">
+      <p>Make a wish and blow the candles! 🕯️</p>
+    </section>
+
+    <!-- Screen 4 - Final photo -->
+    <section class="screen" id="screen4">
+      <h1>🎊 Happy Birthday Again, Tanushka! 🎊</h1>
+      <!-- Default portrait image - replace with your-photo.jpg in same folder -->
+      <img class="big-photo" id="finalPhoto" src="your-photo.jpg" alt="Tanushka">
+      <p class="credit">With love — [Your Name]</p>
+    </section>
+
+    <!-- manual nav (optional) -->
+    <div class="controls" style="margin-top:18px">
+      <button class="muted-btn small" id="prevBtn">Previous</button>
+      <button class="muted-btn small" id="nextBtn">Next</button>
+      <button class="muted-btn small" id="restartBtn">Restart</button>
+    </div>
+  </div>
+
+  <!-- JS: confetti, flow, audio handling -->
+  <script>
+    // Screens flow
+    const screens = ["screen1","screen2","screen3","screen4"];
+    let idx = 0;
+    const show = (n) => {
+      screens.forEach((id,i)=>{
+        document.getElementById(id).classList.toggle("active", i===n);
+      });
+    };
+
+    // auto-advance timings (in ms) for each screen except first (start after pressing)
+    const timings = [0, 4200, 5200, 5200]; // screen2 visible 4.2s, screen3 5.2s, screen4 5.2s
+
+    function playSequenceFrom(startIndex=0){
+      idx = startIndex;
+      show(idx);
+      // start confetti on first greeting
+      if(idx === 0) startConfetti();
+      // queue next screens
+      let t = 0;
+      for(let i = idx+1; i < screens.length; i++){
+        t += timings[i];
+        setTimeout(()=>{ idx = i; show(idx);
+                         if(i===0) startConfetti();
+                         if(i===screens.length-1) stopConfetti(); }, t);
+      }
+    }
+
+    // start only after click on Start Surprise to respect audio/autoplay rules
+    document.getElementById("startShow").addEventListener("click", () => {
+      // begin music if possible
+      const audio = document.getElementById("bg-audio");
+      audio.play().catch(()=>{/* autoplay blocked: user can press Play */});
+      // start flow: show screen2 after 1.2s then auto continue
+      setTimeout(()=>{ playSequenceFrom(1); }, 800);
+      // confetti on main
+      startConfetti();
+    });
+
+    // manual nav
+    document.getElementById("nextBtn").addEventListener("click", ()=>{
+      if(idx < screens.length-1) { idx++; show(idx); if(idx===screens.length-1) stopConfetti(); }
+    });
+    document.getElementById("prevBtn").addEventListener("click", ()=>{
+      if(idx > 0) { idx--; show(idx); }
+    });
+    document.getElementById("restartBtn").addEventListener("click", ()=>{
+      idx = 0; show(0); stopConfetti();
+    });
+
+    // audio controls
+    const audio = document.getElementById("bg-audio");
+    const playBtn = document.getElementById("playBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    playBtn.addEventListener("click", ()=>{
+      if(audio.paused){ audio.play(); playBtn.textContent="Pause Music"; }
+      else { audio.pause(); playBtn.textContent="Play Music"; }
+    });
+    muteBtn.addEventListener("click", ()=>{
+      audio.muted = !audio.muted;
+      muteBtn.textContent = audio.muted ? "Unmute" : "Mute";
+    });
+
+    /* Simple confetti using canvas (lightweight) */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let W, H, confetti = [], confettiActive = false, confettiTimer;
+
+    function resizeCanvas(){
+      W = confettiCanvas.width = window.innerWidth;
+      H = confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function rand(min,max){ return Math.random()*(max-min)+min; }
+
+    function createConfetti(){
+      confetti = [];
+      const types = ['#ff6b6b','#ffd166','#06d6a0','#4dabf7','#b197fc'];
+      for(let i=0;i<80;i++){
+        confetti.push({
+          x: rand(0,W), y: rand(-H,0),
+          r: rand(6,12), d: rand(10,30),
+          color: types[Math.floor(Math.random()*types.length)],
+          tilt: rand(-10,10), tiltSpeed: rand(0.05,0.12)
+        });
+      }
+    }
+    function drawConfetti(){
+      ctx.clearRect(0,0,W,H);
+      confetti.forEach(c=>{
+        c.y += Math.cos(c.d) + 1 + c.r/20;
+        c.x += Math.sin(0.01*c.d);
+        c.tilt += c.tiltSpeed;
+        if(c.y > H + 20) { c.y = rand(-H,0); c.x = rand(0,W); }
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(c.x + c.tilt, c.y + c.r/2);
+        ctx.strokeStyle = c.color;
+        ctx.lineWidth = c.r/2;
+        ctx.stroke();
+      });
+      if(confettiActive) confettiTimer = requestAnimationFrame(drawConfetti);
+    }
+    function startConfetti(){ if(confettiActive) return; confettiActive=true; createConfetti(); drawConfetti(); }
+    function stopConfetti(){ confettiActive=false; cancelAnimationFrame(confettiTimer); ctx.clearRect(0,0,W,H); }
+
+    // If user didn't press Start, allow initial screen to show and Play button to control audio
+    // Also ensure final photo has alt text. Done above.
+  </script>
+</body>
+</html>
